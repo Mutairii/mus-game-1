@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>حروف Mus - نهائي الكأس</title>
+    <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Cairo:wght@900&display=swap" rel="stylesheet">
+    <style>
+        :root { --orange: #ff7e42; --green: #16a34a; --purple: #6c5ce7; --gold: #ffd700; }
+        body { background: #222; margin: 0; height: 100vh; width: 100vw; display: flex; align-items: center; justify-content: center; font-family: 'Cairo', sans-serif; overflow: hidden; }
+        .bg-layer { position: fixed; inset: 0; background: var(--green); background-image: radial-gradient(circle, var(--orange) 70%, var(--green) 70%); z-index: -1; }
+        .side-panel { position: fixed; right: 20px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 15px; z-index: 1000; }
+        .icon-btn { width: 80px; height: 80px; border: none; border-radius: 20px; font-size: 40px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 15px rgba(0,0,0,0.3); transition: 0.2s; }
+        .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 15px; width: 95vw; max-width: 1300px; }
+        .hex { aspect-ratio: 1/1.1; background: white; clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%); display: flex; align-items: center; justify-content: center; font-family: 'Aref Ruqaa', serif; font-size: 6vw; font-weight: 700; color: var(--purple); cursor: pointer; transition: 0.3s; transform: skewX(-12deg) rotate(-2deg); user-select: none; }
+        .active-h { background: #81ecec !important; transform: scale(1.15) rotate(-5deg); z-index: 10; }
+        .win-green { background: #2ecc71 !important; color: white !important; }
+        .win-orange { background: #e67e22 !important; color: white !important; }
+        #musOverlay, #winOverlay { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        #musOverlay { background: var(--purple); }
+        #winOverlay { background: rgba(0,0,0,0.95); display: none; color: white; }
+        .start-btn { background: red; color: white; border: none; padding: 30px 100px; font-size: 50px; border-radius: 60px; font-weight: 900; cursor: pointer; box-shadow: 0 10px 0 #b30000; }
+        .trophy { font-size: 150px; position: relative; animation: popIn 1.2s cubic-bezier(0.17, 0.67, 0.83, 0.67); }
+        .trophy-text { position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%); font-size: 45px; color: #333; font-weight: 900; }
+        @keyframes popIn { 0% { transform: scale(0) rotate(-30deg); opacity: 0; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+        .round-tag { position: fixed; top: 20px; left: 20px; background: white; padding: 10px 30px; border-radius: 30px; font-weight: 900; font-size: 24px; color: var(--purple); }
+        .timer-display { background: white; padding: 5px 40px; border-radius: 50px; margin-bottom: 20px; font-size: 50px; font-weight: 900; color: var(--purple); display: flex; align-items: center; gap: 20px; }
+    </style>
+</head>
+<body>
+    <div class="bg-layer"></div>
+    <div id="musOverlay"><button class="start-btn" onclick="startApp()">Mus</button></div>
+    <div id="winOverlay">
+        <div class="trophy">🏆<div class="trophy-text">1#</div></div>
+        <h1 id="winMessage" style="font-size: 50px; margin: 20px 0;">الفائز بالبطولة!</h1>
+        <button class="icon-btn" style="background:var(--gold); width: 300px; font-size: 22px;" onclick="location.reload()">الرجوع للبداية ↩️</button>
+    </div>
+    <div class="round-tag" id="roundTag">الجولة: 1</div>
+    <div class="side-panel" id="sidePanel" style="display:none;">
+        <button class="icon-btn" style="background:#2ecc71; color:white;" onclick="mark('win-green')">✔️</button>
+        <button class="icon-btn" style="background:#e67e22; color:white;" onclick="mark('win-orange')">✔️</button>
+        <button class="icon-btn" style="background:#eee;" onclick="location.reload()">🔄</button>
+        <button class="icon-btn" style="background:#ff7675; color:white;" onclick="window.close()">❌</button>
+    </div>
+    <div id="gameArea" style="display:none; flex-direction: column; align-items: center;">
+        <div class="timer-display"><span id="timer">08</span><span style="cursor:pointer;" onclick="startTime()">▶️</span></div>
+        <div class="grid" id="mainGrid"></div>
+    </div>
+    <script>
+        const letters = ["أ","ب","ت","ث","ج","ح","خ","د","ذ","ر","ز","س","ش","ص","ض","ط","ظ","ع","غ","ف","ق","ك","ل","م","ن","هـ","و","ي"];
+        let selectedHex = null, timerClock = null, currentRound = 1;
+        function startApp() {
+            if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+            document.getElementById('musOverlay').style.display = 'none';
+            document.getElementById('gameArea').style.display = 'flex';
+            document.getElementById('sidePanel').style.display = 'flex';
+            buildGrid();
+        }
+        function buildGrid() {
+            const grid = document.getElementById('mainGrid'); grid.innerHTML = '';
+            [...letters].sort(() => Math.random() - 0.5).forEach(char => {
+                const h = document.createElement('div'); h.className = 'hex'; h.innerText = char;
+                h.onclick = () => { if(h.classList.contains('win-green') || h.classList.contains('win-orange')) return; if(selectedHex) selectedHex.classList.remove('active-h'); selectedHex = h; h.classList.add('active-h'); resetTimer(); };
+                grid.appendChild(h);
+            });
+        }
+        function startTime() { if(!selectedHex) return; let s = 8; clearInterval(timerClock); timerClock = setInterval(() => { s--; document.getElementById('timer').innerText = s < 10 ? "0"+s : s; if(s <= 0) { clearInterval(timerClock); document.getElementById('timer').innerText = "⌛"; } }, 1000); }
+        function resetTimer() { clearInterval(timerClock); document.getElementById('timer').innerText = "08"; }
+        function mark(team) {
+            if(!selectedHex) return; selectedHex.className = 'hex ' + team; selectedHex = null; resetTimer();
+            const green = document.querySelectorAll('.win-green').length;
+            const orange = document.querySelectorAll('.win-orange').length;
+            if(green >= 9 || orange >= 9) {
+                const teamName = green >= 9 ? 'الأخضر' : 'البرتقالي';
+                if(currentRound === 1) {
+                    alert(`كفو! فاز ${teamName} بالجولة الأولى. الحين الجولة الحاسمة!`);
+                    currentRound = 2; document.getElementById('roundTag').innerText = "الجولة: 2"; buildGrid();
+                } else {
+                    document.getElementById('gameArea').style.display = 'none';
+                    document.getElementById('sidePanel').style.display = 'none';
+                    document.getElementById('roundTag').style.display = 'none';
+                    document.getElementById('winOverlay').style.display = 'flex';
+                    document.getElementById('winMessage').innerText = `البطل النهائي هو الفريق ${teamName}!`;
+                }
+            }
+        }
+    </script>
+</body>
+</html>
